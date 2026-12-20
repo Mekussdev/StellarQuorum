@@ -1,8 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { fileURLToPath } from 'url';
-import { GovernanceError, TokenError, parseGovernanceError, parseTokenError, contractErrorCode, TOKEN_ERROR_MESSAGES, GOVERNANCE_ERROR_MESSAGES, tokenErrorFromCode, governanceErrorFromCode } from '../src/errors';
-import { mapGovernanceSimulationError } from '../src/client';
+import { GovernanceError, TokenError, parseGovernanceError, parseTokenError, contractErrorCode } from '../src/errors';
+import { mapGovernanceSimulationError, mapSimulationError } from '../src/client';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -75,13 +75,23 @@ describe('error messages', () => {
 
 describe('typed simulation errors', () => {
   it.each(Object.values(GovernanceError).filter((value): value is GovernanceError => typeof value === 'number'))(
-    'maps governance error code %i to a readable typed error',
+    'maps governance error code %i to a readable typed error when the source contract is governance',
     code => {
-      const error = mapGovernanceSimulationError('test_call', new Error(`HostError: Error(Contract, #${code})`));
+      const error = mapSimulationError('test_call', {
+        error: `HostError: Error(Contract, #${code})`,
+        events: [{ contractId: 'CGOV' }],
+      }, { governanceContractId: 'CGOV', tokenContractId: 'CTOK' });
 
       expect((error as Error & { code?: number }).code).toBe(code);
       expect(error.message).toMatch(/Proposal not found|Simulation of test_call failed:/);
       expect(error.message.length).toBeGreaterThan(30);
     },
   );
+
+  it('does not guess governance for an ambiguous code with no source context', () => {
+    const error = mapGovernanceSimulationError('test_call', new Error('HostError: Error(Contract, #3)'));
+    expect(error.name).not.toBe('ProposalNotFoundError');
+    expect((error as Error & { code?: number }).code).toBeUndefined();
+    expect(error.message).toContain('Simulation of test_call failed');
+  });
 });

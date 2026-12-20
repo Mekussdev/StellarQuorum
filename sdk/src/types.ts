@@ -127,6 +127,7 @@ export interface QuorumClientConfig {
 export type ReadMethod =
   | 'getProposal' | 'getProposalCount' | 'getConfig' | 'getVote'
   | 'getLatestLedger' | 'getVotingPower' | 'getBalance' | 'getTokenDecimals'
+  | 'getCheckpointRetention'
   | 'balance' | 'getPastBalance' | 'allowance' | 'totalSupply'
   | 'getProposalsByProposer' | 'getPastTotalSupply'
   | 'lockedBalance' | 'spendableBalance' | 'getProposalActions' | 'getCosponsors'
